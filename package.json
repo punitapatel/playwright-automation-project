@@ -1,0 +1,23 @@
+{
+  "name": "playwright-automation-project",
+  "version": "1.0.0",
+  "description": "My first Playwright automation testing project using JavaScript.",
+  "main": "index.js",
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/punitapatel/playwright-automation-project.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/punitapatel/playwright-automation-project/issues"
+  },
+  "homepage": "https://github.com/punitapatel/playwright-automation-project#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11"
+  }
+}
