@@ -139,6 +139,6 @@ This is an ongoing learning project, and additional test scenarios and automatio
 
 ---
 
-**Author:** QA Analyst  
+**Author:** Quality Assurance Engineer  
 **GitHub:** https://github.com/punitapatel
   
