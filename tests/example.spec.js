@@ -1,4 +1,30 @@
+const { LoginPage } = require('../pages/LoginPage');
+const { InventoryPage } = require('../pages/InventoryPage');
+const { testData } = require('../data/testData');
+
+
+// added the beforeAll hook on the below, it will print 'Starting all Playwright tests' before all tests are executed, it will run once at the beginning
+test.beforeAll(async () => {
+  console.log('Starting all Playwright tests');
+});
+
+// added the beforeEach hook below, it will open the www.saucedemo.com browser each time before trying all login credentials
+test.beforeEach(async ({ page }) => {
+  await page.goto('https://www.saucedemo.com/');
+});
+
+// added the afterEach hook on the below, it will print 'Test excecution completed' after each test executes
+test.afterEach(async ({ page }) => {
+  console.log('Test execution completed');
+});
+
+// added the afterAll hook on the below, it will print 'All tests complated' after all tests are executed, it will run once
+test.afterAll(async () => {
+  console.log('All tests completed');
+});
+
 // @ts-check
+
 import { test, expect } from '@playwright/test';
 
 test('has title', async ({ page }) => {
@@ -232,5 +258,243 @@ test('verify product title', async ({ page }) => {
 
 
 
+
+//below is the new test I added after created a new page folder & new LoginPge file under that and added that file in this file
+test('login using Page Object Model', async ({ page }) => {
+  const loginPage = new LoginPage(page);
+
+
+  await loginPage.login(
+  testData.loginUsers[0].username,
+  testData.loginUsers[0].password
+  );
+
+  await expect(page).toHaveURL(/inventory/);
+
+  await expect(page.locator('.title')).toBeVisible();
+
+  const products = page.locator('.inventory_item');
+
+  const productCount = await products.count();
+
+  console.log('Total products:', productCount);
+
+  await expect(products).toHaveCount(6);
+
+  console.log('First product:', await products.first().innerText());
+
+  console.log('Last product:', await products.last().innerText());
+
+  console.log('Second product:', await products.nth(1).innerText());
+
+  await expect(products.nth(1))
+  .toContainText('Sauce Labs Bike Light');
+
+  await expect(products.nth(2))
+  .toContainText('Sauce Labs Bolt T-Shirt');
+
+  console.log(
+  'Third product:',
+  await products.nth(2).innerText()
+);
+
+  console.log(
+  await page.locator('.product_sort_container').inputValue()
+);
+
+  await page.locator('.product_sort_container').selectOption('hilo');
+
+  await expect(page.locator('.product_sort_container'))
+  .toHaveValue('hilo');
+
+  const prices = await page.locator('.inventory_item_price').allTextContents();
+
+  console.log('Original prices:', prices);
+
+  const numericPrices = prices.map(price =>
+  Number(price.replace('$', ''))
+);
+
+  console.log('Numeric prices:', numericPrices);
+
+  const sortedPrices = [...numericPrices].sort((a, b) => b - a);
+
+  expect(numericPrices).toEqual(sortedPrices);
+
+  await expect(page.locator('.title')).toHaveText('Products');
+});
+
+//also added the inventorypage file into this, it will add the item to cart
+test('login and add product using POM', async ({ page }) => {
+
+  // Create page objects
+  const loginPage = new LoginPage(page);
+  const inventoryPage = new InventoryPage(page);
+
+  // Login
+  await loginPage.goto();
+  await loginPage.login('standard_user', 'secret_sauce');
+
+  // Verify Products page
+  await expect(inventoryPage.pageTitle).toHaveText('Products');
+
+  // Add product to cart
+  await inventoryPage.addFirstProductToCart();
+
+  // Verify cart badge
+  await expect(page.locator('.shopping_cart_badge')).toHaveText('1');
+
+  // Open cart
+  await inventoryPage.openCart();
+
+  // Verify product in cart
+  await expect(page.getByText('Sauce Labs Backpack')).toBeVisible();
+
+});
+
+//also added testdata file into this file
+
+test('login with invalid credentials', async ({ page }) => {
+
+  const loginPage = new LoginPage(page);
+
+  await loginPage.goto();
+
+ 
+  await loginPage.login(
+  testData.loginUsers[1].username,
+  testData.loginUsers[1].password
+  );
+
+  await expect(page.locator('[data-test="error"]'))
+    .toBeVisible();
+
+});
+
+
+//below is data-driven login test
+testData.loginUsers.forEach((user) => {
+
+  test(`data-driven login - ${user.name}`, async ({ page }) => {
+
+    const loginPage = new LoginPage(page);
+
+    await loginPage.goto();
+
+    await loginPage.login(user.username, user.password);
+
+    if (user.shouldLogin) {
+      await expect(page).toHaveURL(/inventory/);
+    } else {
+      await expect(page.locator('[data-test="error"]'))
+        .toBeVisible();
+    }
+
+  });
+
+});
+
+
+// added the beforeEach hook on the top, it will open the www.saucedemo.com browser before trying all login credentials
+// added the afterEach hook on the top, it will print 'Test excecution completed' after each test executes
+// added the afterAll hook on the top, it will print 'All tests complated' after all tests are executed, it will run once
+// added the beforeAll hook on the top, it will print 'Starting all Playwright tests' before all tests are executed, it will run once at the beginning
+
+
+
+
+// now doing the tables and lists below
+
+test('practice handling tables', async ({ page }) => {
+
+  await page.setContent(`
+    <table>
+      <tr>
+        <th>Name</th>
+        <th>Role</th>
+        <th>Status</th>
+      </tr>
+      <tr>
+        <td>John</td>
+        <td>QA Analyst</td>
+        <td>Active</td>
+      </tr>
+      <tr>
+        <td>Sarah</td>
+        <td>Developer</td>
+        <td>Active</td>
+      </tr>
+      <tr>
+        <td>Mike</td>
+        <td>Tester</td>
+        <td>Inactive</td>
+      </tr>
+    </table>
+  `);
+
+  const rows = page.locator('tr');
+
+  console.log('Total rows:', await rows.count());
+
+  await expect(rows).toHaveCount(4);
+
+  const firstEmployee = rows.nth(1);
+
+  console.log(
+  'First employee:',
+  await firstEmployee.innerText()
+);
+
+  const employeeName = await firstEmployee.locator('td').nth(0).innerText();
+
+  console.log('Employee name:', employeeName);
+
+  const employeeRole = await firstEmployee.locator('td').nth(1).innerText();
+
+  console.log('Employee role:', employeeRole);
+
+  await expect(employeeRole).toBe('QA Analyst');
+
+  const sarahRow = page.locator('tr').filter({
+  hasText: 'Sarah'
+});
+
+  await expect(sarahRow).toHaveCount(1);
+
+  console.log('Sarah details:', await sarahRow.innerText());
+
+  const sarahStatus = await sarahRow.locator('td').nth(2).innerText();
+
+  console.log('Sarah status:', sarahStatus);
+
+  await expect(sarahStatus).toBe('Active');
+
+});
+
+
+//list example below
+test('practice handling lists', async ({ page }) => {
+
+  await page.setContent(`
+    <ul>
+      <li>Banking</li>
+      <li>Payments</li>
+      <li>Credit Cards</li>
+      <li>Loans</li>
+    </ul>
+  `);
+
+    
+  const listItems = page.locator('li');
+
+  console.log('Total list items:', await listItems.count());
+
+  await expect(listItems).toHaveCount(4);
+
+  console.log('First item:', await listItems.first().innerText());
+
+  console.log('Last item:', await listItems.last().innerText());
+
+  });
 
 
